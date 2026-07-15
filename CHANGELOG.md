@@ -1,5 +1,12 @@
 # @responsivevoice/features
 
+## 2.0.2
+
+### Patch Changes
+
+- Updated dependencies:
+  - @responsivevoice/types@2.0.2
+
 ## 2.0.1
 
 ### Patch Changes
