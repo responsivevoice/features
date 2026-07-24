@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebPlayerFeature } from '../../features/web-player';
+import { STYLES } from '../../features/web-player/styles';
 import { resolveSlideEdge } from '../../features/web-player/ui';
 import type { SpeakFn, SpeakHandle, SpeakParams } from '../../types';
 import { makeConfig, makeVoice } from '../fixtures';
@@ -1307,4 +1308,19 @@ describe('WebPlayerFeature', () => {
     if (!patched.__rvShadowRoot) throw new Error('shadow root not captured');
     return patched.__rvShadowRoot;
   }
+});
+
+describe('web player pill trailing-edge spacing', () => {
+  it('gives the last control uniform breathing room without per-control special cases', () => {
+    expect(STYLES).not.toMatch(/:has\(\s*\.rv-brand\s*\)/);
+    expect(STYLES).not.toMatch(/:has\(\s*>\s*\.rv-progress:last-child\s*\)/);
+    expect(STYLES).toMatch(
+      /\.rv-main\s*>\s*:last-child:not\(:first-child\)\s*\{[^}]*margin-right:/
+    );
+  });
+
+  it('keeps the base pill padding symmetric so a play-only pill stays a circle', () => {
+    expect(STYLES).toMatch(/\.rv-main\s*\{[^}]*padding:\s*0\.5rem;[^}]*\}/);
+    expect(STYLES).not.toMatch(/\.rv-main\s*\{[^}]*padding-right:/);
+  });
 });

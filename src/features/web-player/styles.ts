@@ -38,11 +38,10 @@ export const STYLES = `
   max-width: 100%;
   min-width: 0;
 }
-.rv-main:has(.rv-brand) {
-  padding-right: 1.125rem;
-}
-.rv-main:has(> .rv-progress:last-child) {
-  padding-right: 0.95rem;
+/* Trailing space for the last control; a play-only pill (first === last) is
+ * exempt to stay circular. */
+.rv-main > :last-child:not(:first-child) {
+  margin-right: 0.375rem;
 }
 
 /* Layout: fill mode stretches the inner pill across its container. */
