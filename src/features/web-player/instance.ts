@@ -3,6 +3,7 @@ import type { WebPlayerFeature as WebPlayerConfig } from '@responsivevoice/types
 import type { SpeakFn, SpeakHandle } from '../../types';
 import { readableText } from '../../utils/readable-text';
 import type { ResolvedWebPlayerVoice } from '../web-player';
+import { classifyAttributionBackground, unreadableBackgroundTone } from './contrast';
 import { ICONS } from './icons';
 import { applyTheme, clearTheme, resolveTheme } from './themes';
 import { buildShadowRoot, type PlayerHandles, RING_CIRCUMFERENCE, setButtonIcon } from './ui';
@@ -10,6 +11,13 @@ import { buildShadowRoot, type PlayerHandles, RING_CIRCUMFERENCE, setButtonIcon 
 const SPEED_PRESETS = [
   0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.75, 2, 2.5, 3,
 ] as const;
+
+/** Attribution text + hover over a detected dark background. */
+const ATTRIBUTION_ON_DARK_FG = 'rgba(255, 255, 255, 0.72)';
+const ATTRIBUTION_ON_DARK_FG_HOVER = '#ffffff';
+/** Attribution text + hover over a detected mid-tone background. */
+const ATTRIBUTION_ON_MID_FG = '#0f172a';
+const ATTRIBUTION_ON_MID_FG_HOVER = '#000000';
 const DEFAULT_SPEED_INDEX = 5; // 1×
 const ENGINE_RATE_MIN = 0.1;
 const ENGINE_RATE_MAX = 1.5;
@@ -94,7 +102,42 @@ export class WebPlayerInstance {
     this.wireHandles();
     if (miniPlayer.enabled) this.observeMainPlayer();
     this.render();
+    if (controls.brand.poweredBy) this.setupAttributionContrast();
     return true;
+  }
+
+  /** Adapts the attribution color to the page background behind the row; re-runs on resize. */
+  private setupAttributionContrast(): void {
+    const apply = () => this.applyAttributionContrast();
+    apply();
+    window.addEventListener('resize', apply);
+    this.cleanupFns.push(() => window.removeEventListener('resize', apply));
+  }
+
+  private applyAttributionContrast(): void {
+    if (!this.host) return;
+    const { style } = this.host;
+    style.removeProperty('--rv-powered-fg');
+    style.removeProperty('--rv-powered-fg-hover');
+    this.host.removeAttribute('data-rv-powered-chip');
+    switch (classifyAttributionBackground(this.host.parentElement)) {
+      case 'dark':
+        style.setProperty('--rv-powered-fg', ATTRIBUTION_ON_DARK_FG);
+        style.setProperty('--rv-powered-fg-hover', ATTRIBUTION_ON_DARK_FG_HOVER);
+        break;
+      case 'mid':
+        style.setProperty('--rv-powered-fg', ATTRIBUTION_ON_MID_FG);
+        style.setProperty('--rv-powered-fg-hover', ATTRIBUTION_ON_MID_FG_HOVER);
+        break;
+      case 'unreadable':
+        // Gradient/image — give the link its own toned chip so it reads over anything.
+        this.host.setAttribute(
+          'data-rv-powered-chip',
+          unreadableBackgroundTone(this.host.parentElement)
+        );
+        break;
+      // 'light' — keep the default muted color.
+    }
   }
 
   /** Full teardown: cancel speech, remove DOM, unwrap paragraphs. */

@@ -5,6 +5,7 @@
 ```ts
 
 import { VoiceSelectorInput } from '@responsivevoice/types';
+import { WebPlayerBrand } from '@responsivevoice/types';
 import { WebPlayerFeature as WebPlayerFeature_2 } from '@responsivevoice/types';
 import { WebsiteFeatures } from '@responsivevoice/types';
 import { WebsiteVoice } from '@responsivevoice/types';
@@ -120,7 +121,9 @@ export interface WebPlayerMountHandle {
 
 // @public
 export type WebPlayerMountOverrides = Omit<Partial<WebPlayerFeature_2>, 'controls' | 'navigation' | 'layout'> & {
-    controls?: Partial<WebPlayerFeature_2['controls']>;
+    controls?: Partial<Omit<WebPlayerFeature_2['controls'], 'brand'>> & {
+        brand?: boolean | Partial<WebPlayerBrand>;
+    };
     navigation?: Partial<WebPlayerFeature_2['navigation']>;
     layout?: Partial<WebPlayerFeature_2['layout']>;
 };

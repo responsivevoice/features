@@ -1,6 +1,10 @@
-import type { MiniPlayer } from '@responsivevoice/types';
+import type { MiniPlayer, WebPlayerBrand } from '@responsivevoice/types';
 import { ICONS } from './icons';
 import { STYLES } from './styles';
+
+/** Attribution target shared by the brand icon and the "Powered by" text link. */
+const BRAND_LINK =
+  'https://responsivevoice.org/?utm_source=webplayer&utm_medium=referral&utm_campaign=powered-by';
 
 /**
  * DOM handles returned by {@link buildShadowRoot}. Optional handles are
@@ -45,7 +49,7 @@ export interface BuildShadowRootOptions {
     time: boolean;
     skip: boolean;
     speed: boolean;
-    brand: boolean;
+    brand: WebPlayerBrand;
   };
   layout: {
     mode: 'shrink' | 'fill';
@@ -79,12 +83,15 @@ export function buildShadowRoot(host: HTMLElement, options: BuildShadowRootOptio
   style.textContent = STYLES;
   root.appendChild(style);
 
+  const playerWrap = el('div', { class: 'rv-player' });
+  root.appendChild(playerWrap);
+
   const mainPlayer = el('div', {
     class: 'rv-main',
     role: 'region',
     'aria-label': 'Article player',
   });
-  root.appendChild(mainPlayer);
+  playerWrap.appendChild(mainPlayer);
 
   // Play/pause is mandatory — always rendered.
   const playBtn = buttonIcon(ICONS.play, 'Play article', 'rv-btn');
@@ -135,16 +142,44 @@ export function buildShadowRoot(host: HTMLElement, options: BuildShadowRootOptio
     mainPlayer.appendChild(skipForwardBtn);
   }
 
-  if (controls.brand) {
+  if (controls.brand.icon) {
     const brand = el('a', {
       class: 'rv-brand',
-      href: 'https://responsivevoice.org',
+      href: BRAND_LINK,
       target: '_blank',
       rel: 'noopener',
       'aria-label': 'ResponsiveVoice',
     });
     brand.innerHTML = useBrandIcon ? ICONS.brand : ICONS.brandNeutral;
     mainPlayer.appendChild(brand);
+  }
+
+  if (controls.brand.poweredBy) {
+    const prefix = poweredByPrefix(controls);
+    if (prefix !== null) {
+      const enabled =
+        Number(controls.progress) +
+        Number(controls.time) +
+        Number(controls.skip) +
+        Number(controls.speed) +
+        Number(controls.brand.icon);
+      const row = el('div', {
+        class: 'rv-powered-row',
+        'data-rv-brand-align': enabled >= 4 ? 'right' : 'center',
+      });
+      const powered = el('a', {
+        class: prefix === '' ? 'rv-powered rv-powered--sm' : 'rv-powered',
+        href: BRAND_LINK,
+        target: '_blank',
+        rel: 'noopener',
+      });
+      if (prefix) powered.appendChild(document.createTextNode(prefix));
+      const name = el('span', { class: 'rv-powered-name' });
+      name.textContent = 'ResponsiveVoice';
+      powered.appendChild(name);
+      row.appendChild(powered);
+      playerWrap.appendChild(row);
+    }
   }
 
   let miniPlayer: HTMLElement | null = null;
@@ -214,6 +249,32 @@ export function buildShadowRoot(host: HTMLElement, options: BuildShadowRootOptio
     miniPopupStatus,
     miniPopupTime,
   };
+}
+
+/**
+ * Estimated pill width in px from the enabled controls. Approximate — the
+ * attribution row is clipped, never allowed to widen the pill, if it is off.
+ */
+function estimatePillWidth(controls: BuildShadowRootOptions['controls']): number {
+  let w = 8 + 36; // left padding + play disc
+  if (controls.speed) w += 12 + 44;
+  if (controls.skip) w += 2 * (12 + 28);
+  if (controls.progress) w += 12 + 128;
+  else if (controls.time) w += 12 + 55;
+  if (controls.brand.icon) w += 12 + 16;
+  return w + 14; // trailing margin + right padding
+}
+
+/**
+ * Attribution prefix for the pill width: `'Powered by '`, `'By '`, `''` (name
+ * only), or `null` to omit the row when the pill is too narrow.
+ */
+function poweredByPrefix(controls: BuildShadowRootOptions['controls']): string | null {
+  const w = estimatePillWidth(controls);
+  if (w >= 180) return 'Powered by ';
+  if (w >= 135) return 'By ';
+  if (w >= 85) return ''; // name only, at a smaller font (see .rv-powered--sm)
+  return null;
 }
 
 function el(tag: string, attrs: Record<string, string> = {}): HTMLElement {

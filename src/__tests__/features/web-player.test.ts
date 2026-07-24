@@ -5,6 +5,9 @@ import { resolveSlideEdge } from '../../features/web-player/ui';
 import type { SpeakFn, SpeakHandle, SpeakParams } from '../../types';
 import { makeConfig, makeVoice } from '../fixtures';
 
+const EXPECTED_BRAND_LINK =
+  'https://responsivevoice.org/?utm_source=webplayer&utm_medium=referral&utm_campaign=powered-by';
+
 // jsdom doesn't ship IntersectionObserver; give it a no-op.
 class MockIntersectionObserver {
   callback: IntersectionObserverCallback;
@@ -130,7 +133,7 @@ describe('WebPlayerFeature', () => {
         time: true,
         skip: true,
         speed: true,
-        brand: true,
+        brand: { icon: true, poweredBy: true },
       },
       navigation: {
         paragraphHighlight: true,
@@ -702,18 +705,22 @@ describe('WebPlayerFeature', () => {
     expect(shadowRoot().querySelector('.rv-speed')).toBeNull();
   });
 
-  it('controls.brand=false omits the brand glyph', () => {
+  it('controls.brand=false omits both the brand glyph and the powered-by row', () => {
     feature.init(
       makeConfig({
         webPlayer: {
           ...ENABLED_CONFIG.webPlayer,
-          controls: { ...ENABLED_CONFIG.webPlayer.controls, brand: false },
+          controls: {
+            ...ENABLED_CONFIG.webPlayer.controls,
+            brand: { icon: false, poweredBy: false },
+          },
         },
       }),
       engine.speak,
       makeVoice()
     );
     expect(shadowRoot().querySelector('.rv-brand')).toBeNull();
+    expect(shadowRoot().querySelector('.rv-powered')).toBeNull();
   });
 
   it('all controls off leaves only the play button in the pill', () => {
@@ -726,7 +733,7 @@ describe('WebPlayerFeature', () => {
             time: false,
             skip: false,
             speed: false,
-            brand: false,
+            brand: { icon: false, poweredBy: false },
           },
         },
       }),
@@ -735,6 +742,175 @@ describe('WebPlayerFeature', () => {
     );
     expect(shadowAll('.rv-main > *')).toHaveLength(1);
     expect(shadowRoot().querySelector('.rv-main > .rv-btn')).not.toBeNull();
+  });
+
+  it('powered-by renders the full attribution, right-aligned, on a wide pill', () => {
+    feature.init(makeConfig(ENABLED_CONFIG), engine.speak, makeVoice());
+    const powered = shadowRoot().querySelector('.rv-powered');
+    expect(powered?.textContent).toBe('Powered by ResponsiveVoice');
+    expect(powered?.getAttribute('href')).toBe(EXPECTED_BRAND_LINK);
+    expect(shadowRoot().querySelector('.rv-powered-row')?.getAttribute('data-rv-brand-align')).toBe(
+      'right'
+    );
+  });
+
+  it('brand icon and powered-by toggle independently', () => {
+    feature.init(
+      makeConfig({
+        webPlayer: {
+          ...ENABLED_CONFIG.webPlayer,
+          controls: {
+            ...ENABLED_CONFIG.webPlayer.controls,
+            brand: { icon: true, poweredBy: false },
+          },
+        },
+      }),
+      engine.speak,
+      makeVoice()
+    );
+    expect(shadowRoot().querySelector('.rv-brand')?.getAttribute('href')).toBe(EXPECTED_BRAND_LINK);
+    expect(shadowRoot().querySelector('.rv-powered')).toBeNull();
+  });
+
+  it('powered-by shortens to "By ResponsiveVoice" on a narrow pill', () => {
+    feature.init(
+      makeConfig({
+        webPlayer: {
+          ...ENABLED_CONFIG.webPlayer,
+          controls: {
+            progress: false,
+            time: false,
+            skip: false,
+            speed: true,
+            brand: { icon: true, poweredBy: true },
+          },
+        },
+      }),
+      engine.speak,
+      makeVoice()
+    );
+    const powered = shadowRoot().querySelector('.rv-powered');
+    expect(powered?.textContent).toBe('By ResponsiveVoice');
+    expect(shadowRoot().querySelector('.rv-powered-row')?.getAttribute('data-rv-brand-align')).toBe(
+      'center'
+    );
+  });
+
+  it('powered-by falls back to the smaller name-only tier on a very narrow pill', () => {
+    feature.init(
+      makeConfig({
+        webPlayer: {
+          ...ENABLED_CONFIG.webPlayer,
+          controls: {
+            progress: false,
+            time: false,
+            skip: false,
+            speed: false,
+            brand: { icon: true, poweredBy: true },
+          },
+        },
+      }),
+      engine.speak,
+      makeVoice()
+    );
+    const powered = shadowRoot().querySelector('.rv-powered');
+    expect(powered?.textContent).toBe('ResponsiveVoice');
+    expect(powered?.classList.contains('rv-powered--sm')).toBe(true);
+    expect(shadowRoot().querySelector('.rv-powered-row')?.getAttribute('data-rv-brand-align')).toBe(
+      'center'
+    );
+  });
+
+  it('powered-by is omitted only when no label fits (play button alone)', () => {
+    feature.init(
+      makeConfig({
+        webPlayer: {
+          ...ENABLED_CONFIG.webPlayer,
+          controls: {
+            progress: false,
+            time: false,
+            skip: false,
+            speed: false,
+            brand: { icon: false, poweredBy: true },
+          },
+        },
+      }),
+      engine.speak,
+      makeVoice()
+    );
+    expect(shadowRoot().querySelector('.rv-powered')).toBeNull();
+  });
+
+  // ---- Attribution background adaptation ----------------------------
+
+  describe('attribution background adaptation', () => {
+    const host = () => document.querySelector<HTMLElement>('[data-rv-web-player]');
+    const poweredFg = () => host()?.style.getPropertyValue('--rv-powered-fg') ?? '';
+    const poweredHover = () => host()?.style.getPropertyValue('--rv-powered-fg-hover') ?? '';
+    const chip = () => host()?.getAttribute('data-rv-powered-chip') ?? null;
+
+    afterEach(() => {
+      document.body.removeAttribute('style');
+    });
+
+    it('sets light text over a dark background', () => {
+      document.body.style.background = '#0f172a';
+      feature.init(makeConfig(ENABLED_CONFIG), engine.speak, makeVoice());
+      expect(poweredFg()).toBe('rgba(255, 255, 255, 0.72)');
+      expect(poweredHover()).toBe('#ffffff');
+      expect(chip()).toBeNull();
+    });
+
+    it('sets near-black text over a mid-tone background', () => {
+      document.body.style.background = '#9ca3af';
+      feature.init(makeConfig(ENABLED_CONFIG), engine.speak, makeVoice());
+      expect(poweredFg()).toBe('#0f172a');
+      expect(poweredHover()).toBe('#000000');
+      expect(chip()).toBeNull();
+    });
+
+    it('keeps the default color (no override) over a light background', () => {
+      document.body.style.background = '#ffffff';
+      feature.init(makeConfig(ENABLED_CONFIG), engine.speak, makeVoice());
+      expect(poweredFg()).toBe('');
+      expect(chip()).toBeNull();
+    });
+
+    it('falls back to a toned chip over an unreadable gradient background', () => {
+      document.body.style.background = 'linear-gradient(120deg, #0f172a, #334155)';
+      feature.init(makeConfig(ENABLED_CONFIG), engine.speak, makeVoice());
+      expect(poweredFg()).toBe('');
+      expect(chip()).toBe('dark');
+    });
+
+    it('does not adapt when poweredBy is off', () => {
+      document.body.style.background = '#0f172a';
+      feature.init(
+        makeConfig({
+          webPlayer: {
+            ...ENABLED_CONFIG.webPlayer,
+            controls: {
+              ...ENABLED_CONFIG.webPlayer.controls,
+              brand: { icon: true, poweredBy: false },
+            },
+          },
+        }),
+        engine.speak,
+        makeVoice()
+      );
+      expect(poweredFg()).toBe('');
+      expect(chip()).toBeNull();
+    });
+
+    it('re-evaluates on window resize', () => {
+      document.body.style.background = '#9ca3af';
+      feature.init(makeConfig(ENABLED_CONFIG), engine.speak, makeVoice());
+      expect(poweredFg()).toBe('#0f172a');
+
+      document.body.style.background = '#0f172a';
+      window.dispatchEvent(new Event('resize'));
+      expect(poweredFg()).toBe('rgba(255, 255, 255, 0.72)');
+    });
   });
 
   // ---- Toggles: navigation ------------------------------------------

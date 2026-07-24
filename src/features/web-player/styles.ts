@@ -44,6 +44,92 @@ export const STYLES = `
   margin-right: 0.375rem;
 }
 
+/* Wrapper hugs the pill; padding-bottom reserves the attribution row, which is
+ * positioned out of flow so it can never widen the pill. */
+.rv-player {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
+}
+/* Reserve the attribution row's height only when it renders. */
+.rv-player:has(.rv-powered) {
+  padding-bottom: 1.15rem;
+}
+:host([data-rv-layout-mode='fill']) .rv-player {
+  display: flex;
+  width: 100%;
+}
+
+/* Positioning row spans the pill width; overflow clips rather than pushing the
+ * pill wider. Centered by default — right alignment is earned only by wide
+ * players (4+ controls). The link inside stays inline so only the text is
+ * clickable, not the whole row. */
+.rv-powered-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* Right edge tracks the pill's last-control edge (0.375rem last-child margin +
+ * 0.5rem pill padding). */
+.rv-powered-row[data-rv-brand-align='right'] {
+  text-align: right;
+  padding-right: 0.875rem;
+}
+/* Literal defaults, not the themeable --rv-* tokens: this row adapts to the
+ * page background, not the player theme. */
+.rv-powered {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: var(--rv-powered-fg, #64748b);
+  text-decoration: none;
+}
+/* Name-only tier shrinks so the full brand fits the narrowest pill. */
+.rv-powered--sm {
+  font-size: 0.625rem;
+}
+.rv-powered:hover {
+  color: var(--rv-powered-fg-hover, #0f172a);
+}
+/* Fallback for unreadable (gradient/image) backgrounds: give the link its own
+ * chip so it reads over any color. Toned to the background — a light chip that
+ * matches the pill (themed) on light-ish backgrounds, a dark glass chip on
+ * dark ones. Self-contained, so let it spill past the pill rather than clip. */
+:host([data-rv-powered-chip]) .rv-powered-row {
+  overflow: visible;
+}
+:host([data-rv-powered-chip]) .rv-powered {
+  display: inline-block;
+  padding: 0.05rem 0.4rem;
+  /* Cancel the horizontal padding for layout so the text stays aligned exactly
+   * like the bare version; the chip background extends symmetrically around it. */
+  margin: 0 -0.4rem;
+  border-radius: 9999px;
+}
+:host([data-rv-powered-chip='light']) .rv-powered {
+  background: #e5e7eb;
+  color: #64748b;
+}
+:host([data-rv-powered-chip='light']) .rv-powered:hover {
+  color: #0f172a;
+}
+:host([data-rv-powered-chip='dark']) .rv-powered {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  color: rgba(255, 255, 255, 0.92);
+}
+:host([data-rv-powered-chip='dark']) .rv-powered:hover {
+  color: #ffffff;
+}
+.rv-powered-name {
+  font-weight: 600;
+}
+
 /* Layout: fill mode stretches the inner pill across its container. */
 :host([data-rv-layout-mode='fill']) .rv-main {
   display: flex;

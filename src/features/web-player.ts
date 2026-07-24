@@ -1,5 +1,6 @@
 import type {
   VoiceSelector,
+  WebPlayerBrand,
   WebPlayerFeature as WebPlayerConfig,
   WebsiteFeatures,
   WebsiteVoice,
@@ -31,7 +32,9 @@ export type WebPlayerMountOverrides = Omit<
   Partial<WebPlayerConfig>,
   'controls' | 'navigation' | 'layout'
 > & {
-  controls?: Partial<WebPlayerConfig['controls']>;
+  controls?: Partial<Omit<WebPlayerConfig['controls'], 'brand'>> & {
+    brand?: boolean | Partial<WebPlayerBrand>;
+  };
   navigation?: Partial<WebPlayerConfig['navigation']>;
   layout?: Partial<WebPlayerConfig['layout']>;
 };
@@ -212,11 +215,25 @@ function mergeConfig(base: WebPlayerConfig, overrides?: WebPlayerMountOverrides)
   return {
     ...base,
     ...overrides,
-    controls: { ...base.controls, ...(overrides.controls ?? {}) },
+    controls: {
+      ...base.controls,
+      ...(overrides.controls ?? {}),
+      brand: mergeBrand(base.controls.brand, overrides.controls?.brand),
+    },
     navigation: { ...base.navigation, ...(overrides.navigation ?? {}) },
     layout: { ...base.layout, ...(overrides.layout ?? {}) },
     theme: overrides.theme ?? base.theme,
   };
+}
+
+/** Coerce a boolean brand override to both surfaces; leaf-merge a partial object. */
+function mergeBrand(
+  base: WebPlayerBrand,
+  override?: boolean | Partial<WebPlayerBrand>
+): WebPlayerBrand {
+  if (override === undefined) return base;
+  if (typeof override === 'boolean') return { icon: override, poweredBy: override };
+  return { ...base, ...override };
 }
 
 /**
