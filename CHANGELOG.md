@@ -1,5 +1,17 @@
 # @responsivevoice/features
 
+## 2.1.0
+
+### Minor Changes
+
+- Add a "Powered by ResponsiveVoice" attribution line to the web player, toggled via `controls.brand.poweredBy` (the `brand` control now accepts `boolean | { icon, poweredBy }`).
+
+### Patch Changes
+
+- Balance web player pill edge spacing for any last control when others are turned off.
+- Updated dependencies:
+  - @responsivevoice/types@2.1.0
+
 ## 2.0.2
 
 ### Patch Changes
