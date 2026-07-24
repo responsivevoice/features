@@ -1395,6 +1395,36 @@ describe('WebPlayerFeature', () => {
     expect(root.querySelector('.rv-speed')).not.toBeNull();
   });
 
+  it('mount() coerces a boolean brand override into both surfaces', () => {
+    // Base hides the brand; a boolean `true` override must expand and show both surfaces.
+    feature.init(
+      makeConfig({
+        webPlayer: {
+          ...ENABLED_CONFIG.webPlayer,
+          controls: {
+            ...ENABLED_CONFIG.webPlayer.controls,
+            brand: { icon: false, poweredBy: false },
+          },
+        },
+      }),
+      engine.speak,
+      makeVoice()
+    );
+
+    const dynamic = document.createElement('section');
+    dynamic.id = 'dynamic-brand';
+    dynamic.innerHTML = '<p>Dynamic content paragraph.</p>';
+    document.body.appendChild(dynamic);
+
+    feature.mount(dynamic, { controls: { brand: true } });
+
+    const dynamicHost = document.querySelectorAll<HTMLElement>('[data-rv-web-player]')[1];
+    expect(dynamicHost).toBeDefined();
+    const root = hostShadowRoot(dynamicHost as HTMLElement);
+    expect(root.querySelector('.rv-brand')).not.toBeNull();
+    expect(root.querySelector('.rv-powered')).not.toBeNull();
+  });
+
   it('mount() handle.unmount() removes the dynamic instance and leaves siblings intact', () => {
     feature.init(makeConfig(ENABLED_CONFIG), engine.speak, makeVoice());
 
