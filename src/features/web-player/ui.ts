@@ -147,7 +147,7 @@ export function buildShadowRoot(host: HTMLElement, options: BuildShadowRootOptio
       class: 'rv-brand',
       href: BRAND_LINK,
       target: '_blank',
-      rel: 'noopener',
+      rel: 'noopener nofollow',
       'aria-label': 'ResponsiveVoice',
     });
     brand.innerHTML = useBrandIcon ? ICONS.brand : ICONS.brandNeutral;
@@ -171,7 +171,7 @@ export function buildShadowRoot(host: HTMLElement, options: BuildShadowRootOptio
         class: prefix === '' ? 'rv-powered rv-powered--sm' : 'rv-powered',
         href: BRAND_LINK,
         target: '_blank',
-        rel: 'noopener',
+        rel: 'noopener nofollow',
       });
       if (prefix) powered.appendChild(document.createTextNode(prefix));
       const name = el('span', { class: 'rv-powered-name' });

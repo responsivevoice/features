@@ -8,6 +8,10 @@ import { makeConfig, makeVoice } from '../fixtures';
 const EXPECTED_BRAND_LINK =
   'https://responsivevoice.org/?utm_source=webplayer&utm_medium=referral&utm_campaign=powered-by';
 
+// `nofollow` qualifies the widget-distributed attribution link; `noopener` covers
+// the pre-2021 browser floor where `target="_blank"` does not imply it.
+const EXPECTED_BRAND_REL = 'noopener nofollow';
+
 // jsdom doesn't ship IntersectionObserver; give it a no-op.
 class MockIntersectionObserver {
   callback: IntersectionObserverCallback;
@@ -749,6 +753,7 @@ describe('WebPlayerFeature', () => {
     const powered = shadowRoot().querySelector('.rv-powered');
     expect(powered?.textContent).toBe('Powered by ResponsiveVoice');
     expect(powered?.getAttribute('href')).toBe(EXPECTED_BRAND_LINK);
+    expect(powered?.getAttribute('rel')).toBe(EXPECTED_BRAND_REL);
     expect(shadowRoot().querySelector('.rv-powered-row')?.getAttribute('data-rv-brand-align')).toBe(
       'right'
     );
@@ -768,7 +773,9 @@ describe('WebPlayerFeature', () => {
       engine.speak,
       makeVoice()
     );
-    expect(shadowRoot().querySelector('.rv-brand')?.getAttribute('href')).toBe(EXPECTED_BRAND_LINK);
+    const brand = shadowRoot().querySelector('.rv-brand');
+    expect(brand?.getAttribute('href')).toBe(EXPECTED_BRAND_LINK);
+    expect(brand?.getAttribute('rel')).toBe(EXPECTED_BRAND_REL);
     expect(shadowRoot().querySelector('.rv-powered')).toBeNull();
   });
 
