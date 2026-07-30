@@ -1,6 +1,6 @@
 {
   "name": "@responsivevoice/features",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Dashboard feature plugins for the ResponsiveVoice text-to-speech (TTS) platform",
   "type": "module",
   "main": "./dist/index.cjs",

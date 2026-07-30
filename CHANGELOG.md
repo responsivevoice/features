@@ -1,5 +1,11 @@
 # @responsivevoice/features
 
+## 2.1.1
+
+### Patch Changes
+
+- Qualify the web player attribution links with `rel="nofollow"`.
+
 ## 2.1.0
 
 ### Minor Changes
